@@ -10,6 +10,15 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "dashboard exposes the CARTO basemap key to the map" do
+    original = ENV["CARTO_BASEMAP_KEY"]
+    ENV["CARTO_BASEMAP_KEY"] = "test-carto-key"
+    get admin_root_path
+    assert_select "meta[name='carto-basemap-key'][content='test-carto-key']"
+  ensure
+    ENV["CARTO_BASEMAP_KEY"] = original
+  end
+
   test "dashboard passes sensor stations data to map" do
     get admin_root_path
     assert_response :success

@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { basemapUrl, BASEMAP_ATTRIBUTION } from "basemap"
 import { chartTheme } from "chart_theme"
 
 // Risk level → color mapping (resolved from CSS custom properties via chartTheme())
@@ -43,10 +44,6 @@ const CONNECTION_STATUS_COLORS = {
   connected:    chartTheme().sensor.online,
   disconnected: chartTheme().sensor.offline,
 }
-
-// CartoDB Voyager basemap — light, Google-Maps-like. Used in BOTH themes by design:
-// users expect a familiar light map even when the dashboard chrome is dark.
-const TILES_URL = "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png"
 
 export default class extends Controller {
   static targets = ["canvas", "alertSeverities", "placeholder"]
@@ -95,11 +92,11 @@ export default class extends Controller {
   initMap() {
     const ol = this.ol
 
-    // Basemap tile layer — always the light Voyager basemap
+    // Basemap tile layer — always the light Voyager basemap (see basemap.js)
     this.tileLayer = new ol.layer.Tile({
       source: new ol.source.XYZ({
-        url: TILES_URL,
-        attributions: '&copy; <a href="https://carto.com/">CARTO</a>',
+        url: basemapUrl(),
+        attributions: BASEMAP_ATTRIBUTION,
         maxZoom: 19,
       }),
     })

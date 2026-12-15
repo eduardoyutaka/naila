@@ -2,6 +2,7 @@
 
 pin "application"
 pin "chart_theme"
+pin "basemap"
 pin "@hotwired/turbo-rails", to: "turbo.min.js"
 pin "@hotwired/stimulus", to: "stimulus.min.js"
 pin "@hotwired/stimulus-loading", to: "stimulus-loading.js"

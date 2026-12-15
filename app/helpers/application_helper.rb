@@ -1,6 +1,7 @@
 module ApplicationHelper
   include Pagy::Frontend
   include RiskHelper
+  include BasemapHelper
   include Catalyst::ButtonHelper
   include Catalyst::BadgeHelper
   include Catalyst::TypographyHelper
