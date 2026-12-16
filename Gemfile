@@ -65,7 +65,7 @@ gem "pagy", "~> 9.0"
 # Charts [https://github.com/ankane/chartkick]
 gem "chartkick", "~> 5.0"
 # Time-series grouping [https://github.com/ankane/groupdate]
-gem "groupdate", "~> 6.0"
+gem "groupdate", "~> 6.8"
 
 # XLSX export with cell styling/coloring [https://github.com/caxlsx/caxlsx]
 gem "caxlsx"
