@@ -80,7 +80,7 @@ class AdminRoleAccessTest < ApplicationSystemTestCase
     sign_in users(:coordinator)
     visit admin_users_path
 
-    assert_text "Voce nao tem permissao"
+    assert_text "Você não tem permissão"
     assert_current_path admin_root_path
   end
 
@@ -88,7 +88,7 @@ class AdminRoleAccessTest < ApplicationSystemTestCase
     sign_in users(:coordinator)
     visit new_admin_user_path
 
-    assert_text "Voce nao tem permissao"
+    assert_text "Você não tem permissão"
     assert_current_path admin_root_path
   end
 
@@ -96,7 +96,7 @@ class AdminRoleAccessTest < ApplicationSystemTestCase
     sign_in users(:coordinator)
     visit edit_admin_user_path(users(:operator))
 
-    assert_text "Voce nao tem permissao"
+    assert_text "Você não tem permissão"
     assert_current_path admin_root_path
   end
 
@@ -127,7 +127,7 @@ class AdminRoleAccessTest < ApplicationSystemTestCase
     sign_in users(:operator)
     visit admin_users_path
 
-    assert_text "Voce nao tem permissao"
+    assert_text "Você não tem permissão"
     assert_current_path admin_root_path
   end
 
@@ -135,7 +135,7 @@ class AdminRoleAccessTest < ApplicationSystemTestCase
     sign_in users(:operator)
     visit new_admin_user_path
 
-    assert_text "Voce nao tem permissao"
+    assert_text "Você não tem permissão"
     assert_current_path admin_root_path
   end
 
