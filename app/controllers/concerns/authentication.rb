@@ -21,8 +21,14 @@ module Authentication
 
   def resume_session
     session_record = Session.find_by(token: cookies.signed[:session_token])
-    if session_record
+    return unless session_record
+
+    if session_record.user.active?
       Current.user = session_record.user
+    else
+      session_record.destroy
+      cookies.delete(:session_token)
+      nil
     end
   end
 

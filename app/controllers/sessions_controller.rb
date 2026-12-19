@@ -8,6 +8,11 @@ class SessionsController < ApplicationController
     user = User.find_by(email_address: params[:email_address])
 
     if user&.authenticate(params[:password])
+      unless user.active?
+        redirect_to login_path, alert: "Usuário inativo. Procure um administrador do sistema."
+        return
+      end
+
       start_session(user)
       redirect_to admin_root_path, notice: "Login realizado com sucesso."
     else
