@@ -15,6 +15,7 @@ export default class extends Controller {
 
   async connect() {
     const echarts = await import("echarts")
+    if (!this.element.isConnected) return // page swapped while ECharts loaded
     this.echarts = echarts
 
     this.chart = echarts.init(this.chartTarget, null, { renderer: "canvas" })

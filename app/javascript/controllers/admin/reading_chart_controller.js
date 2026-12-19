@@ -14,6 +14,9 @@ export default class extends Controller {
 
   async connect() {
     const echarts = await import("echarts")
+    // Turbo can swap the page while the import is pending; disconnect() has
+    // then already run and a chart created now would leak on a detached node.
+    if (!this.element.isConnected) return
     this.echarts = echarts
 
     this.chart = echarts.init(this.chartTarget, null, { renderer: "canvas" })
