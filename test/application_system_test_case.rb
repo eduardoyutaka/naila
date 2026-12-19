@@ -23,6 +23,18 @@ Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeWildcardOriginReset)
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 900 ]
 
+  # Under chromedriver 159, a tab that has gone through several Turbo form
+  # submissions to the same URL can stop receiving input altogether (clicks,
+  # keys and raw CDP events never reach the page, while scripts still run),
+  # and the stuck state survives Capybara's reset into the next test. The
+  # same steps in a plain Chrome 159 work, so start every test with a fresh
+  # browser instead of reusing the tab.
+  def after_teardown
+    super
+  ensure
+    Capybara.current_session.quit
+  end
+
   private
 
   def sign_in(user, password: "password123")
