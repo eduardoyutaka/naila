@@ -11,6 +11,18 @@ class AuthenticationTest < ApplicationSystemTestCase
     assert_text users(:admin).name
   end
 
+  test "signing in reaches the dashboard without a full page reload" do
+    visit login_path
+    execute_script "window.__sameDocument = true"
+    fill_in "Email", with: users(:admin).email_address
+    fill_in "Senha", with: "password123"
+    click_button "Entrar"
+
+    assert_text "Painel de Monitoramento"
+    assert evaluate_script("window.__sameDocument === true"),
+      "login caused a full reload (layouts track different assets)"
+  end
+
   test "user cannot sign in with wrong password" do
     visit login_path
     fill_in "Email", with: users(:admin).email_address
