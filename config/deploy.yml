@@ -72,3 +72,21 @@ accessories:
         - POSTGRES_PASSWORD
     directories:
       - data:/var/lib/postgresql/data
+  # Daily pg_dump of naila_production to the Hetzner Storage Box (03:30 São
+  # Paulo; 7 daily + 4 weekly copies). See script/backup/pg_backup.sh.
+  backup:
+    image: alpine:3.21
+    host: 178.105.23.147
+    cmd: sh /backup/entrypoint.sh
+    files:
+      - script/backup/entrypoint.sh:/backup/entrypoint.sh
+      - script/backup/pg_backup.sh:/backup/pg_backup.sh
+      - config/backup/storage_box_known_hosts:/backup/storage_box_known_hosts
+    env:
+      clear:
+        PGHOST: naila-db
+        PGUSER: naila
+        STORAGE_BOX: u758781@u758781.your-storagebox.de
+      secret:
+        - PGPASSWORD:POSTGRES_PASSWORD
+        - BACKUP_SSH_KEY_B64
