@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**Naila** is a real-time flood risk monitoring system for Curitiba, Brazil. It serves government officials (Defesa Civil) via a dark-themed command-center dashboard. Citizens are notified about emergencies via SMS. Built with Rails 8, PostgreSQL + PostGIS, and Hotwire.
+**Naila** is a real-time flood risk monitoring system for Curitiba, Brazil. It serves government officials (Defesa Civil) through a command-center dashboard (light theme by default, with a dark toggle). Staff are notified about firing alarms by SMS and email, according to notification rules. Built with Rails 8, PostgreSQL + PostGIS, and Hotwire.
+
+Production operations (deploy, backup and restore, secrets, accounts, support terms) are in [`docs/operations.md`](docs/operations.md).
 
 ## Commands
 
@@ -12,7 +14,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 bin/dev                          # Start app (Puma + Tailwind watcher via foreman)
 bin/rails db:setup               # Create DB, run migrations, seed
 bin/rails db:seed                # Seed Curitiba data (regions, neighborhoods, rivers, sensors, alerts)
-bin/rails test                   # Run full test suite
+bin/rails test                   # Run unit + integration tests
+bin/rails test:system            # Run browser tests (headless Chrome; not part of bin/rails test)
 bin/rails test test/models/      # Run model tests only
 bin/rails test test/models/user_test.rb:15  # Run single test at line
 bin/rubocop                      # Lint Ruby code (omakase style)
@@ -25,13 +28,15 @@ bin/importmap audit              # JS dependency audit
 
 ### Admin-only app
 
-- **Admin** (`/admin`, also `/` root) — dark command-center dashboard. `Admin::BaseController` requires authentication + Pundit authorization. Layout: `app/views/layouts/admin.html.erb`.
-- **API** (`/api/v1`) — sensor data ingestion endpoint (planned).
+- **Admin** (`/admin`, also `/` root) — command-center dashboard. `Admin::BaseController` requires authentication + Pundit authorization. Layout: `app/views/layouts/admin.html.erb`.
+- **Jobs panel** (`/admin/jobs`) — Mission Control, restricted to the `admin` role through the app login (`Admin::MissionControlBaseController`, configured in `config/application.rb`).
+- There is no public API: the open API and SHP/KML/CSV formats were dropped from the contract scope.
 - Root path redirects to admin dashboard (login required).
 
 ### Authentication & Authorization
 
 - Cookie-based sessions using signed tokens (`app/controllers/concerns/authentication.rb`). Session records stored in DB with IP/user agent.
+- Inactive users (`active: false`) can't sign in, and their existing sessions are dropped on the next request.
 - Three roles: `admin` (full access), `coordinator` (can manage alerts), `operator` (read-only).
 - Pundit policies in `app/policies/`. Default: index/show open, create/update requires coordinator+, destroy requires admin.
 - Routes use `login_path`/`logout_path` (not resourceful `new_session_path`).
@@ -50,6 +55,7 @@ Basin and dashboard status are **derived from alarm state**, not from a separate
 - `RiverBasin#monitored?` returns `true` when at least one alarm is configured for the basin. Untracked basins render gray on the map so coverage gaps are visible.
 - `Alarm.max_severity_by_basin` (Hash of `basin_id → severity`) is the bulk variant — the dashboard precomputes it once and embeds it in the page; it's also re-broadcast over the `basin_alarms` Turbo Stream when any alarm transitions, so polygons recolor live.
 - The map's color buckets map severity 1→attention, 2→alert, 3→high_alert, 4→emergency. Severity 0 + monitored = green ("normal"); not monitored = gray.
+- UI labels (pt-BR, `config/locales/pt-BR.yml`): 0 Vigilância (green), 1 Atenção (yellow), 2 Alerta (orange), 3 Alarme (red), 4 Emergência (purple).
 
 ### Sensor Data
 
@@ -88,7 +94,7 @@ The UI layer is built on **Catalyst** (by Tailwind Labs), ported from React/JSX 
   - `NavbarHelper` — `catalyst_navbar`, `catalyst_navbar_item`
   - `PaginationHelper` — `catalyst_pagination`
   - `DividerHelper`, `AvatarHelper`
-- **Color strategy**: standard Tailwind zinc + `dark:` variants for all components. Admin layout has `<html class="dark">` so dark-mode classes apply automatically. Domain tokens (`risk-*`, `sensor-*`) are kept separately in `@theme`.
+- **Color strategy**: standard Tailwind zinc + `dark:` variants for all components. The theme is light by default; `theme_controller.js` toggles the `dark` class on `<html>` and saves the choice in localStorage (the admin layout re-applies it before first paint and on `turbo:load`), so every component needs both light and `dark:` styles. Domain tokens (`risk-*`, `sensor-*`) are kept separately in `@theme`.
 - **Interactive components** use native browser APIs (no React, no Headless UI): `<dialog>` for modals, Popover API for dropdowns, CSS `peer-checked:` for checkboxes/radios/switches.
 
 ### Key data flow
@@ -112,7 +118,7 @@ External sources (CEMADEN, Open-Meteo, OpenWeatherMap)
 - All UI text in **pt-BR** (Portuguese). Variable names and code in English.
 - Git messages use **conventional commits** format: `feat(scope):`, `fix(scope):`, `chore(scope):`.
 - Commit after each completed task, not batched.
-- CSS: uses Catalyst's zinc palette with `dark:` variants. Admin is always `<html class="dark">`. Use `catalyst_*` helpers for UI components instead of hand-writing Tailwind classes. Risk colors: `text-risk-normal`, `bg-risk-emergency`, glow classes: `.glow-high`, `.glow-emergency`. Primary action color is `sky` (sky-500).
+- CSS: uses Catalyst's zinc palette with `dark:` variants (light by default, dark via the theme toggle). Use `catalyst_*` helpers for UI components instead of hand-writing Tailwind classes. Risk colors: `text-risk-normal`, `bg-risk-emergency`, glow classes: `.glow-high`, `.glow-emergency`. Primary action color is `sky` (sky-500).
 - **Test fixtures bypass model validations** — the DB receives values directly. A fixture that would fail a `validates :uniqueness` check still loads fine. Rely on model tests (not fixtures) to verify validation behaviour.
 
 ## Gotchas
@@ -121,6 +127,8 @@ External sources (CEMADEN, Open-Meteo, OpenWeatherMap)
 - **`destroy_all` vs `delete_all` on associated records**: models with `dependent: :destroy` chains (e.g. `RiverBasin → MonitoringStation → Sensor → SensorReading`) require `destroy_all` to fire callbacks and respect FK constraints. `delete_all` bypasses Rails and will hit FK violations.
 - **Stimulus controller naming**: the directory separator becomes `--` in the identifier. `admin/map_controller.js` → `data-controller="admin--map"`. Values/targets follow the same prefix: `data-admin--map-sensors-value`.
 - **CatalystFormBuilder is the default**: all `form_with` calls use it automatically. Don't pass raw Tailwind class strings to form fields — the builder handles styling. If you need to customize, pass extra classes via the `class:` option (they're appended, not replaced).
+- **Async chart controllers**: ECharts controllers `await import("echarts")` in `connect()`; return early if `!this.element.isConnected`, or a Turbo page swap during the import leaks the chart.
+- **System tests**: `test/application_system_test_case.rb` patches Capybara for Chrome 159+ and starts a fresh browser per test; see `docs/operations.md` → Gotchas.
 - **Catalyst data-slot attributes**: the FormBuilder emits `data-slot="control"`, `data-slot="label"`, etc. These are used by Catalyst's CSS spacing rules (e.g., `[&>[data-slot=label]+[data-slot=control]]:mt-3`). Don't remove them.
 
 ## Database
@@ -131,4 +139,4 @@ External sources (CEMADEN, Open-Meteo, OpenWeatherMap)
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`): Brakeman + bundler-audit scan, importmap audit, RuboCop lint. **Tests are not run in CI** — run `bin/rails test` locally before pushing.
+GitHub Actions (`.github/workflows/ci.yml`): Brakeman + bundler-audit scan, importmap audit, RuboCop lint. **Tests are not run in CI** — run `bin/rails test` and `bin/rails test:system` locally before pushing.
