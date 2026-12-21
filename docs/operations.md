@@ -98,8 +98,8 @@ kamal deploy            # build, push, zero-downtime switch
 Two layers:
 
 1. **Hetzner Cloud Backups**: daily image of the whole server, 7 kept. It's switched
-   on in the Hetzner console (Server → Backups), not in this repo. As of 2026-12-21
-   it has not been confirmed as on; check before relying on it.
+   on in the Hetzner console (Server → Backups), not in this repo. Enabled on
+   2026-12-21.
 2. **Daily `pg_dump` to the Hetzner Storage Box**: the `backup` accessory. It runs
    `script/backup/pg_backup.sh` at 06:30 UTC (03:30 in São Paulo), after the
    partition job. It dumps `naila_production` in custom format, checks the dump
